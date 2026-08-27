@@ -18,8 +18,22 @@ $modId = 'mod-custom' . $module->id;
 if ($params->get('backgroundimage')) {
     /** @var Joomla\CMS\WebAsset\WebAssetManager $wa */
     $wa = $app->getDocument()->getWebAssetManager();
+    $imageUrl  = HTMLHelper::_('cleanImageURL', $params->get('backgroundimage'))->url;
+    $imagePath = JPATH_ROOT . '/' . urldecode(parse_url($imageUrl, PHP_URL_PATH));
+    $imageCss  = Uri::root(true) . '/' . $imageUrl;
+
+    // Inline the banner image as a data URI: it is usually the largest contentful
+    // paint of the page, and a CSS background image is otherwise discovered late.
+    if (is_file($imagePath)) {
+        $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'avif' => 'image/avif', 'gif' => 'image/gif'][strtolower(pathinfo($imagePath, PATHINFO_EXTENSION))] ?? null;
+
+        if ($mime !== null) {
+            $imageCss = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($imagePath));
+        }
+    }
+
     $wa->addInlineStyle('
-#' . $modId . '{background-image: url("' . Uri::root(true) . '/' . HTMLHelper::_('cleanImageURL', $params->get('backgroundimage'))->url . '");}
+#' . $modId . '{background-image: url("' . $imageCss . '");}
 ', ['name' => $modId]);
 }
 ?>
